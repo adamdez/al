@@ -1,0 +1,27 @@
+{
+  "name": "@al/al-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "init": "tsx src/index.ts init",
+    "seed": "tsx src/index.ts seed",
+    "status": "tsx src/index.ts status",
+    "list-businesses": "tsx src/index.ts list-businesses",
+    "list-tools": "tsx src/index.ts list-tools",
+    "create-run": "tsx src/index.ts create-run",
+    "log-decision": "tsx src/index.ts log-decision",
+    "daily-brief": "tsx src/index.ts daily-brief"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/sql.js": "^1.4.11",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

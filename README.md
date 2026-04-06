@@ -1,48 +1,49 @@
-# AL
+# AL Kernel
 
-AL is the executive control layer for the business system, not the business apps themselves.
+AL is the executive control layer over multiple businesses.
 
-This repository is the portable root for AL. The goal is simple: if you copy this folder and its SQLite database, you keep AL's identity, current state, and governing structure together. Business repos, external tools, and future agents should plug into AL from the outside. They should not redefine AL or become the place where AL's memory or doctrine secretly lives.
+This repository is the smallest real version of AL: a portable kernel. It is not a business app, not a CRM, not an automation engine, and not a speculative autonomous operating system.
 
-## Portability Principle
+The design goal is simple: AL should have one clear home and be easy to copy, move, unplug, or rebuild later. If this repository and its SQLite database move together, AL moves with them.
 
-- `CLAUDE.md` in the root is the main governing file.
-- `al.sqlite` in the root is the canonical local state layer.
-- `apps/al-runtime` is the runtime shell that reads and writes AL state.
-- `docs/` holds human-readable context, decisions, playbooks, and business notes.
-- `integrations/` is where future connectors are defined.
+## What AL Is
 
-If this repo plus `al.sqlite` move together, AL moves intact.
+- a centralized executive control layer
+- a root identity and governing context
+- a registry of businesses under AL
+- a log of runs and decisions
+- a simple tool access registry
+- a daily brief generated from stored state
 
-## What Belongs Here
+## What AL Is Not
 
-- AL identity and governing context
-- board-level runtime logic
-- business registry
-- decision log
-- run registry
-- report generation
-- integration contracts for GitHub, Supabase, tools, and agents
+- the Dominion business repo
+- the WrenchReady business repo
+- a seller outreach system
+- a dialer
+- a browser swarm
+- an agent orchestration platform
+- a full business operating system
 
-## What Does Not Belong Here
+Business-specific repos and systems should plug into AL later. They should not redefine AL.
 
-- full Dominion app code
-- full WrenchReady app code
-- seller outreach flows
-- dialers
-- marketing automation
-- speculative agent swarms
+## Portability Rule
 
-Those stay in business repos or external systems and connect back into AL later.
+AL stays centralized in this repo:
 
-## Folder Layout
+- `CLAUDE.md` is the main governing file
+- `al.sqlite` at the root is the only operational state store
+- `apps/al-runtime` is the only runtime
+
+No hidden doctrine files. No loose JSON state. No identity buried only inside app code.
+
+## Repository Layout
 
 ```text
-al/
+/
   README.md
   CLAUDE.md
   .env.example
-  al.sqlite                  # created locally by the runtime
   /apps
     /al-runtime
   /docs
@@ -60,72 +61,211 @@ al/
   /scripts
 ```
 
-## Local Run Flow
+## Kernel Capabilities
 
-1. Install dependencies from the root.
-2. Initialize the SQLite database.
-3. Start the local runtime shell or use the CLI commands directly.
-4. Create runs, log decisions, and generate the daily brief.
+Stage 0 includes only these kernel layers:
 
-## Commands
+- identity layer
+- business registry
+- run layer
+- decision layer
+- tool access layer
+- daily briefing layer
+- authority classification layer
 
-From the root of this repo:
+## Runtime
+
+The runtime is a small Node + TypeScript CLI in `apps/al-runtime`.
+
+It supports:
+
+- `init`
+- `seed`
+- `list-businesses`
+- `list-tools`
+- `create-run`
+- `log-decision`
+- `daily-brief`
+- `status`
+
+There is no frontend in the kernel.
+
+## Data Model
+
+The kernel uses one local SQLite database only.
+
+Tables:
+
+- `businesses`
+- `runs`
+- `decisions`
+- `tools`
+- `reports`
+
+Schema lives in `schemas/al.sql`.
+
+## Seeded Businesses
+
+The kernel seeds:
+
+- Dominion Home Deals
+- WrenchReady
+
+## Authority Levels
+
+Decisions are classified as:
+
+- `info`
+- `recommend`
+- `execute_if_safe`
+- `human_approval_required`
+
+## Local Setup
+
+From the repo root:
 
 ```bash
 npm install
-npm run db:init
+npm run init
+npm run seed
 npm run status
-npm run run:create -- --business dominion --authority recommend --summary "Board review" --input "Check Dominion operating focus for the week."
-npm run decision:log -- --business wrenchready --title "Keep service lanes fixed" --summary "Do not expand beyond the five current lanes until capacity is visible."
-npm run brief:daily
-npm run serve
+npm run list-businesses
+npm run list-tools
 ```
 
-The local server defaults to `http://localhost:3341`.
+## Exact Commands
+
+Initialize the database:
+
+```bash
+npm run init
+```
+
+Seed businesses and tools:
+
+```bash
+npm run seed
+```
+
+List businesses:
+
+```bash
+npm run list-businesses
+```
+
+List tools:
+
+```bash
+npm run list-tools
+```
+
+Create a run:
+
+```bash
+npm run create-run -- --run-type review --business dominion --status open --notes "Weekly operating review."
+```
+
+Log a decision:
+
+```bash
+npm run log-decision -- --business wrenchready --title "Hold service scope" --summary "Do not expand services yet." --rationale "The kernel should track decisions before it grows operating complexity." --authority human_approval_required
+```
+
+Generate the daily brief:
+
+```bash
+npm run daily-brief
+```
 
 ## How Portability Works
 
-- The runtime discovers the AL root by finding `CLAUDE.md`.
-- The database path defaults to `./al.sqlite` in the root.
-- The SQL schema lives in `schemas/al.sql`.
-- Docs stay in this repo so AL's human context travels with the runtime.
-
 To move AL:
 
-1. Stop the runtime.
-2. Copy the whole `al/` folder, including `al.sqlite`.
-3. Run `npm install` on the new machine.
-4. Start the runtime again.
+1. Stop editing the repo.
+2. Copy the full repository folder.
+3. Make sure `al.sqlite` moves with it.
+4. Run `npm install` on the new machine.
+5. Run kernel commands again from the new location.
 
-That preserves the governing file, docs, runtime shell, and database together.
+That preserves AL identity, stored state, and runtime behavior together.
 
-## Current Foundation
+## Backup
 
-Stage 0 / Stage 1 in this repo includes:
+For now, backing up AL means backing up:
 
-- a single portable root
-- one governing file
-- a minimal Node + TypeScript runtime
-- one canonical SQLite database
-- seeded business contexts for Dominion and WrenchReady
-- a run registry
-- a decision log
-- a tool/access registry
-- a daily brief generator stub
+- the repository files
+- the root `al.sqlite` database
 
-## Future Integration Points
+Quick backup:
 
-- GitHub connector definitions belong in `integrations/`
-- Supabase connector definitions belong in `integrations/`
-- tool adapters belong in `integrations/`
-- durable agent contracts belong in `agents/`
-- business-specific playbooks belong in `docs/playbooks/`
+1. Stop running commands against the repo.
+2. Copy the whole repo folder to a backup location.
+3. Confirm `al.sqlite` is included in that copy.
 
-## What To Build Next
+Database export:
 
-1. Add OpenAI Responses API support for structured Chairman runs.
-2. Attach real business repos through explicit integration contracts.
-3. Add tool invocation audit trails and approval gates.
-4. Add report snapshots for weekly board review and operating rhythm.
-5. Add import/export and backup commands for the SQLite database.
+- the Stage 0 export unit is the raw `al.sqlite` file itself
+- copying that file is the export
 
+## Restore
+
+To restore AL on the same machine or a new machine:
+
+1. Restore the repo folder.
+2. Restore `al.sqlite` into the repo root.
+3. Run `npm install`.
+4. Use the CLI normally.
+
+## Reset
+
+To reset local state while preserving the code:
+
+1. Delete `al.sqlite`.
+2. Run:
+
+```bash
+npm run init
+npm run seed
+```
+
+That gives you a clean kernel with only the seeded businesses and tools.
+
+## What Belongs In AL Vs Business Repos
+
+Belongs in AL:
+
+- governing identity
+- multi-business registry
+- executive decisions
+- executive runs
+- tool visibility
+- board-style daily briefs
+
+Belongs in business repos:
+
+- business application code
+- domain workflows
+- marketing systems
+- CRM logic
+- operational automations
+
+## Deferred On Purpose
+
+These are intentionally not built in Stage 0:
+
+- business automations
+- outreach workflows
+- CRM routing
+- browser agents
+- orchestration layers
+- remote infrastructure coupling
+- speculative abstractions
+- web UI
+
+## What Should Be Built Next
+
+1. Add export commands for reports and backups.
+2. Add explicit integration manifests for GitHub and business repos.
+3. Add decision status updates and close-out flows.
+4. Add run completion updates for closed runs.
+5. Add a structured OpenAI-backed briefing or analysis command only after the kernel stays stable.

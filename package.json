@@ -1,0 +1,19 @@
+{
+  "name": "al-root",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/al-runtime"
+  ],
+  "scripts": {
+    "build": "npm run build -w @al/al-runtime",
+    "init": "npm run init -w @al/al-runtime",
+    "seed": "npm run seed -w @al/al-runtime",
+    "status": "npm run status -w @al/al-runtime",
+    "list-businesses": "npm run list-businesses -w @al/al-runtime",
+    "list-tools": "npm run list-tools -w @al/al-runtime",
+    "create-run": "npm run create-run -w @al/al-runtime --",
+    "log-decision": "npm run log-decision -w @al/al-runtime --",
+    "daily-brief": "npm run daily-brief -w @al/al-runtime"
+  }
+}
