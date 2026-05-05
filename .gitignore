@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env
+.local-secrets/
 al.sqlite
 al.sqlite.lock
 *.log

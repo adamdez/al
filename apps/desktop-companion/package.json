@@ -1,0 +1,16 @@
+{
+  "name": "@al/desktop-companion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "health": "tsx src/index.ts health",
+    "self-test": "tsx src/index.ts self-test",
+    "codex-self-test": "tsx src/index.ts codex-self-test",
+    "serve": "tsx src/index.ts serve",
+    "relay-heartbeat": "tsx src/index.ts relay-heartbeat",
+    "relay-poll-once": "tsx src/index.ts relay-poll-once",
+    "relay-loop": "tsx src/index.ts relay-loop"
+  }
+}

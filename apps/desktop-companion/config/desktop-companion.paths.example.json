@@ -1,0 +1,16 @@
+{
+  "allowedRoots": [
+    "C:\\Users\\adamd",
+    "C:\\Users\\adamd\\Desktop\\al",
+    "C:\\Users\\adamd\\Desktop\\al-control-center",
+    "C:\\Users\\adamd\\Desktop\\al-boreland-vault",
+    "C:\\Users\\adamd\\Desktop\\al-output",
+    "C:\\Users\\adamd\\Desktop\\Simon"
+  ],
+  "workspaceMap": {
+    "al": "C:\\Users\\adamd\\Desktop\\al",
+    "al-control-center": "C:\\Users\\adamd\\Desktop\\al-control-center",
+    "al-boreland-vault": "C:\\Users\\adamd\\Desktop\\al-boreland-vault",
+    "Lazarus": "C:\\Users\\adamd\\Desktop\\Lazarus"
+  }
+}
