@@ -1,73 +1,45 @@
-# AL Kernel Governing Context
+# AL Kernel Repo Instructions
 
-This is the root governing file for AL.
+This file is local to `adamdez/al`.
 
-## Identity
+Instruction Surface Version: `2026-04-06-control-hardening-3`
 
-AL is the executive control layer over multiple businesses. AL is not the businesses themselves, not a pile of scripts, and not a hidden local setup spread across multiple repos.
+Fresh-session rule:
 
-This repository is AL's single clear home.
+- If this file or the vault root instruction files change, start a fresh session before trusting the active instructions.
+- Already-loaded instructions can stay stale for the life of a session.
 
-## Kernel Scope
+It does not redefine AL-global doctrine, org hierarchy, authority, or business scope.
 
-This repo is limited to the Stage 0 AL Kernel.
+Canonical AL doctrine lives in:
 
-The kernel includes only:
+- `C:\Users\adamd\Desktop\al-boreland-vault\CLAUDE.md`
+- `C:\Users\adamd\Desktop\al-boreland-vault\01-Decisions\`
+- `C:\Users\adamd\Desktop\al-boreland-vault\02-Doctrine\`
+- `C:\Users\adamd\Desktop\al-boreland-vault\03-Businesses\`
 
-- root identity
+If this repo-level file conflicts with the vault doctrine stack, the vault wins.
+
+## Scope Of This Repo
+
+This repo owns the Stage 0 / Stage 1 AL kernel only:
+
 - business registry
-- run logging
-- decision logging
-- tool access tracking
-- daily briefing
-- authority classification
+- run registry
+- decision log
+- tool registry
+- outcome review records
+- lane access contracts
+- daily brief generation
+- the portable local SQLite state store
 
-The kernel does not include:
+This repo is not a business app, not the chairman doctrine source, and not the place to invent new org structure.
 
-- business automations
-- CRM workflows
-- outreach
-- agent swarms
-- browser fleets
-- distributed orchestration
-- speculative operating system layers
+## Local Rules
 
-## Root Rules
-
-1. `CLAUDE.md` is the main governing file.
-2. `al.sqlite` is the only operational state store.
-3. `apps/al-runtime` is the only runtime surface.
-4. Business repos plug into AL later. They do not redefine AL.
-5. If a feature feels like Stage 1+ or hidden infrastructure, defer it.
-
-## Authority Levels
-
-- `info`
-  Read-only context or observation.
-- `recommend`
-  Recommendation without execution.
-- `execute_if_safe`
-  Bounded execution allowed only when clearly safe.
-- `human_approval_required`
-  Anything material, risky, unclear, or irreversible.
-
-If uncertain, escalate upward.
-
-## Seeded Business Contexts
-
-- `dominion`
-  Dominion Home Deals
-- `wrenchready`
-  WrenchReady
-
-These business contexts must remain distinct in the registry, decisions, runs, briefs, and future integrations.
-
-## Design Standard
-
-- boring
-- legible
-- centralized
-- inspectable
-- portable
-
-No duplicate doctrine files. No hidden state. No fake autonomy.
+1. `al.sqlite` is the canonical runtime state store for this repo.
+2. `apps/al-runtime` is the only runtime surface in this repo.
+3. Prefer schema changes and CLI enforcement over more prose.
+4. Keep runtime references concrete and inspectable.
+5. Keep lane status and review status truthful even when they are inconvenient.
+6. If a business system or remote tool is not truly attached, mark it `planned`, `provisional`, or `blocked`.

@@ -83,8 +83,25 @@ It supports:
 - `seed`
 - `list-businesses`
 - `list-tools`
+- `list-lanes`
+- `refresh-lane-verification`
+- `list-review-debts`
+- `list-benchmark-cases`
+- `list-benchmark-failures`
+- `benchmark-template`
+- `run-benchmarks`
+- `list-benchmark-runs`
+- `compare-benchmark-runs`
+- `weekly-benchmark-review`
+- `sync-chat-actions`
+- `list-outcome-reviews`
 - `create-run`
+- `complete-run`
+- `update-run-status`
 - `log-decision`
+- `close-decision`
+- `update-decision-status`
+- `log-outcome-review`
 - `daily-brief`
 - `status`
 
@@ -100,9 +117,18 @@ Tables:
 - `runs`
 - `decisions`
 - `tools`
+- `review_debts`
+- `outcome_reviews`
+- `lane_access_contracts`
+- `benchmark_cases`
+- `benchmark_failure_library`
+- `benchmark_runs`
+- `benchmark_case_results`
 - `reports`
 
 Schema lives in `schemas/al.sql`.
+
+The runtime applies schema bootstrap and additive migrations on command execution, so existing kernels do not depend on a remembered manual `init` after every schema extension.
 
 ## Seeded Businesses
 
@@ -120,6 +146,21 @@ Decisions are classified as:
 - `execute_if_safe`
 - `human_approval_required`
 
+Run statuses:
+
+- `open`
+- `in_progress`
+- `blocked`
+- `completed`
+- `cancelled`
+
+Decision statuses:
+
+- `open`
+- `approved`
+- `rejected`
+- `closed`
+
 ## Local Setup
 
 From the repo root:
@@ -132,6 +173,29 @@ npm run status
 npm run list-businesses
 npm run list-tools
 ```
+
+## Session Hygiene
+
+If repo-local instruction files or the vault root instruction files change, start a fresh session before trusting the active instructions.
+
+Already-loaded instructions can stay stale for the life of a session.
+
+## Local Secret Authority
+
+Cross-repo AL tooling should read runtime secrets from one local file:
+
+- `./.local-secrets/al-runtime.env`
+
+Keep that file out of git.
+
+Minimum keys:
+
+- `SUPABASE_URL`
+- `SUPABASE_KEY`
+
+Optional:
+
+- `AL_VAULT_PATH`
 
 ## Exact Commands
 
@@ -159,10 +223,89 @@ List tools:
 npm run list-tools
 ```
 
+List lane access contracts:
+
+```bash
+npm run list-lanes
+```
+
+Refresh lane verification timestamps:
+
+```bash
+npm run refresh-lane-verification -- --lane board-feed-executive-office
+```
+
+Batch refresh a lane group and record who verified it:
+
+```bash
+npm run refresh-lane-verification -- --group core --source manual --actor Dez
+```
+
+List explicit review debt:
+
+```bash
+npm run list-review-debts
+```
+
+List benchmark cases and failure library:
+
+```bash
+npm run list-benchmark-cases
+npm run list-benchmark-failures
+```
+
+Generate a benchmark template for one challenger lever:
+
+```bash
+npm run benchmark-template -- --path ./.tmp/benchmark-routing-v2.json --contender-type challenger --name routing-v2 --change-lever routing --change-note "Prefer browser lane first"
+```
+
+Run the benchmark set and score it:
+
+```bash
+npm run run-benchmarks -- --input ./.tmp/benchmark-routing-v2.json
+```
+
+Compare challenger vs baseline directly:
+
+```bash
+npm run compare-benchmark-runs -- --baseline BASELINE_RUN_ID --candidate CANDIDATE_RUN_ID
+```
+
+Generate a weekly benchmark review summary:
+
+```bash
+npm run weekly-benchmark-review -- --days 7
+```
+
+Sync live chat accountability jobs into kernel runs:
+
+```bash
+npm run sync-chat-actions
+```
+
 Create a run:
 
 ```bash
 npm run create-run -- --run-type review --business dominion --status open --notes "Weekly operating review."
+```
+
+Create a review-required run with measurable review debt:
+
+```bash
+npm run create-run -- --run-type deployment --business dominion --status completed --notes "Board routing change." --intended-outcome "Reduce founder interrupts" --metric founder_interrupts_per_week --direction decrease --delta 2
+```
+
+Complete a run:
+
+```bash
+npm run complete-run -- --id RUN_ID --notes "Completed cleanly."
+```
+
+Update run status:
+
+```bash
+npm run update-run-status -- --id RUN_ID --status in_progress --notes "Review is underway."
 ```
 
 Log a decision:
@@ -170,6 +313,63 @@ Log a decision:
 ```bash
 npm run log-decision -- --business wrenchready --title "Hold service scope" --summary "Do not expand services yet." --rationale "The kernel should track decisions before it grows operating complexity." --authority human_approval_required
 ```
+
+Log a review-required decision with measurable review debt:
+
+```bash
+npm run log-decision -- --business wrenchready --title "Tighten dispatch lane" --summary "Keep dispatch scope inside verified tools." --rationale "Lane status should stay truthful." --authority execute_if_safe --status approved --intended-outcome "Reduce avoidable dispatch failures" --metric failed_dispatches_per_week --direction decrease --delta 1
+```
+
+Close a decision:
+
+```bash
+npm run close-decision -- --id DECISION_ID --status closed --summary "Closed after review." --rationale "No further action needed."
+```
+
+Update decision status:
+
+```bash
+npm run update-decision-status -- --id DECISION_ID --status approved
+```
+
+List outcome reviews:
+
+```bash
+npm run list-outcome-reviews
+```
+
+Log a measurable outcome review:
+
+```bash
+npm run log-outcome-review -- --runtime-ref kernel:decision:DECISION_ID --change "Board-feed wording change" --outcome "Improve board-feed clarity without increasing founder interrupts" --metric founder_interrupts_per_week --baseline 12 --actual 8 --window "14d post-change" --owner "Jerry" --direction decrease --delta 2 --risk-notes "No trust or compliance issues surfaced during the test window." --verdict keep
+```
+
+## Review Debt And Lane Freshness
+
+Review-required runs and decisions now create explicit review debt in runtime when they are created through the kernel CLI.
+
+The deployed AL chat runtime still does not write directly into this local SQLite kernel.
+
+Current accountability bridge:
+
+- live chat writes remote `al_jobs`
+- the kernel syncs consequential chat jobs into local `runs`
+- review-required synced actions create explicit review debt
+- older review-required artifacts are backfilled into explicit debt records and marked incomplete when metadata is missing
+
+Required metadata for review-required changes:
+
+- `--intended-outcome`
+- `--metric`
+- `--direction`
+- `--delta`
+
+Lane status is freshness-aware:
+
+- a lane cannot remain `live` if its own verification is stale
+- a lane cannot remain `live` if a required connected tool is stale or unverified
+- lane refresh records now track source (`manual`, `system`, `inferred`) and actor
+- use `npm run refresh-lane-verification -- --lane <lane-id>` or `--group <group>` after a real verification pass
 
 Generate the daily brief:
 
@@ -238,6 +438,8 @@ Belongs in AL:
 - multi-business registry
 - executive decisions
 - executive runs
+- measurable outcome reviews
+- lane access contracts
 - tool visibility
 - board-style daily briefs
 
@@ -264,8 +466,8 @@ These are intentionally not built in Stage 0:
 
 ## What Should Be Built Next
 
-1. Add export commands for reports and backups.
-2. Add explicit integration manifests for GitHub and business repos.
-3. Add decision status updates and close-out flows.
-4. Add run completion updates for closed runs.
-5. Add a structured OpenAI-backed briefing or analysis command only after the kernel stays stable.
+1. Inspect the deployed `al-delegate` function source and decide whether `dominion-homes` can be migrated.
+2. Extend live chat accountability beyond `delegate_to_ceo`, `cursor_agent`, and `cowork_task` only if the added action is consequential.
+3. Attach real business-system tool freshness inputs instead of relying on manual or inferred verification refreshes.
+4. Add explicit integration manifests for GitHub and business repos.
+5. Add export commands for reports and backups.

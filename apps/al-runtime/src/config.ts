@@ -11,6 +11,16 @@ export type AuthorityLevel =
 export interface RuntimeConfig {
   alRoot: string;
   dbPath: string;
+  localEnvPath: string;
+  sentinelRoot: string;
+  orchestrationProvider: "mock" | "openai";
+  openAiApiKey: string | null;
+  openAiBaseUrl: string;
+  delegationProjectRefPath: string;
+  delegationFunctionSourcePath: string;
+  delegationContractNotePath: string;
+  delegationFunctionSlug: string;
+  delegationEvidenceStalenessDays: number;
 }
 
 function findAlRoot(startAt: string): string {
@@ -37,10 +47,42 @@ function findAlRoot(startAt: string): string {
 export function loadConfig(): RuntimeConfig {
   const alRoot = findAlRoot(process.cwd());
   dotenv.config({ path: path.join(alRoot, ".env") });
+  const sentinelRoot = path.resolve(
+    alRoot,
+    process.env.AL_SENTINEL_ROOT || "../Sentinel",
+  );
+  const evidenceStalenessDays = Number(process.env.AL_DELEGATION_EVIDENCE_STALENESS_DAYS || "3");
 
   return {
     alRoot,
     dbPath: path.resolve(alRoot, process.env.AL_DB_PATH || "./al.sqlite"),
+    localEnvPath: path.resolve(
+      alRoot,
+      process.env.AL_LOCAL_ENV_PATH || "./.local-secrets/al-runtime.env",
+    ),
+    sentinelRoot,
+    orchestrationProvider:
+      process.env.AL_ORCHESTRATION_PROVIDER === "openai" ? "openai" : "mock",
+    openAiApiKey: process.env.OPENAI_API_KEY || null,
+    openAiBaseUrl: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
+    delegationProjectRefPath: path.resolve(
+      sentinelRoot,
+      process.env.AL_DELEGATION_PROJECT_REF_PATH || "./supabase/.temp/project-ref",
+    ),
+    delegationFunctionSourcePath: path.resolve(
+      sentinelRoot,
+      process.env.AL_DELEGATION_FUNCTION_SOURCE_PATH || "./supabase/functions/al-delegate/index.ts",
+    ),
+    delegationContractNotePath: path.resolve(
+      alRoot,
+      process.env.AL_DELEGATION_CONTRACT_NOTE_PATH ||
+        "./docs/constitution/async-delegation-contract-boundary.md",
+    ),
+    delegationFunctionSlug: process.env.AL_DELEGATION_FUNCTION_SLUG || "al-delegate",
+    delegationEvidenceStalenessDays:
+      Number.isFinite(evidenceStalenessDays) && evidenceStalenessDays > 0
+        ? evidenceStalenessDays
+        : 3,
   };
 }
 

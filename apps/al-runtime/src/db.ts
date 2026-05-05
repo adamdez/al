@@ -7,6 +7,7 @@ import type { RuntimeConfig } from "./config.js";
 const require = createRequire(import.meta.url);
 
 let sqlPromise: Promise<SqlJsStatic> | null = null;
+let schemaSqlPromise: Promise<string> | null = null;
 
 async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
@@ -51,6 +52,15 @@ async function getSql(): Promise<SqlJsStatic> {
   return sqlPromise;
 }
 
+async function getSchemaSql(config: RuntimeConfig): Promise<string> {
+  if (!schemaSqlPromise) {
+    const schemaPath = path.join(config.alRoot, "schemas", "al.sql");
+    schemaSqlPromise = fs.readFile(schemaPath, "utf8");
+  }
+
+  return schemaSqlPromise;
+}
+
 export async function withDatabase<T>(
   config: RuntimeConfig,
   callback: (db: Database) => Promise<T> | T,
@@ -70,6 +80,8 @@ export async function withDatabase<T>(
 
     try {
       db.exec("PRAGMA foreign_keys = ON;");
+      db.exec(await getSchemaSql(config));
+      applySchemaMigrations(db);
       const result = await callback(db);
       const data = db.export();
       await fs.mkdir(path.dirname(config.dbPath), { recursive: true });
@@ -83,13 +95,90 @@ export async function withDatabase<T>(
   }
 }
 
-export async function initializeDatabase(config: RuntimeConfig): Promise<void> {
-  const schemaPath = path.join(config.alRoot, "schemas", "al.sql");
-  const schemaSql = await fs.readFile(schemaPath, "utf8");
+function tableHasColumn(db: Database, tableName: string, columnName: string): boolean {
+  const rows = queryAll<{ name: string }>(db, `PRAGMA table_info(${tableName})`);
+  return rows.some((row) => row.name === columnName);
+}
 
-  await withDatabase(config, async (db) => {
-    db.exec(schemaSql);
-  });
+function ensureColumnExists(
+  db: Database,
+  tableName: string,
+  columnName: string,
+  definition: string,
+): void {
+  if (tableHasColumn(db, tableName, columnName)) {
+    return;
+  }
+
+  db.exec(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${definition};`);
+}
+
+function applySchemaMigrations(db: Database): void {
+  ensureColumnExists(db, "runs", "review_required", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumnExists(db, "runs", "external_ref", "TEXT");
+  ensureColumnExists(db, "decisions", "review_required", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumnExists(db, "tools", "last_verified_at", "TEXT");
+  ensureColumnExists(
+    db,
+    "tools",
+    "verification_staleness_days",
+    "INTEGER NOT NULL DEFAULT 7",
+  );
+  ensureColumnExists(
+    db,
+    "tools",
+    "last_verification_source",
+    "TEXT NOT NULL DEFAULT 'system'",
+  );
+  ensureColumnExists(db, "tools", "last_verified_by", "TEXT");
+  ensureColumnExists(
+    db,
+    "review_debts",
+    "source_tool",
+    "TEXT NOT NULL DEFAULT 'unknown'",
+  );
+  ensureColumnExists(
+    db,
+    "review_debts",
+    "comparison_window",
+    "TEXT",
+  );
+  ensureColumnExists(
+    db,
+    "review_debts",
+    "risk_trust_compliance_notes",
+    "TEXT",
+  );
+  ensureColumnExists(
+    db,
+    "review_debts",
+    "metadata_complete",
+    "INTEGER NOT NULL DEFAULT 1",
+  );
+  ensureColumnExists(db, "review_debts", "incomplete_reason", "TEXT");
+  ensureColumnExists(
+    db,
+    "review_debts",
+    "backfilled",
+    "INTEGER NOT NULL DEFAULT 0",
+  );
+  ensureColumnExists(
+    db,
+    "lane_access_contracts",
+    "verification_staleness_days",
+    "INTEGER NOT NULL DEFAULT 7",
+  );
+  ensureColumnExists(
+    db,
+    "lane_access_contracts",
+    "last_verification_source",
+    "TEXT NOT NULL DEFAULT 'system'",
+  );
+  ensureColumnExists(db, "lane_access_contracts", "last_verified_by", "TEXT");
+}
+
+export async function initializeDatabase(config: RuntimeConfig): Promise<void> {
+  await withDatabase(config, async () => {});
 }
 
 export function queryAll<T>(
