@@ -341,6 +341,16 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
+async function safeRelayHeartbeat(config: DesktopCompanionConfig): Promise<void> {
+  try {
+    await sendRelayHeartbeat(config);
+  } catch (error) {
+    console.error(
+      `Relay heartbeat failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
 export async function runRelayLoop(
   config: DesktopCompanionConfig,
   registry: DesktopPathRegistry,
@@ -350,26 +360,35 @@ export async function runRelayLoop(
     pollIntervalMs: config.pollIntervalMs,
   });
 
-  while (true) {
-    const startedAt = new Date().toISOString();
-    try {
-      const result = await pollRelayOnce(config, registry);
-      await writeStatusFile(config, {
-        status: "online",
-        lastPollStartedAt: startedAt,
-        lastPollCompletedAt: new Date().toISOString(),
-        lastPollResult: result,
-      });
-    } catch (error) {
-      await writeStatusFile(config, {
-        status: "degraded",
-        lastPollStartedAt: startedAt,
-        lastPollFailedAt: new Date().toISOString(),
-        error: error instanceof Error ? error.message : "Unknown relay loop error.",
-      });
-      console.error(error instanceof Error ? error.message : error);
-    }
+  const heartbeatInterval = Math.max(10000, Math.min(config.pollIntervalMs, 30000));
+  const heartbeatTimer = setInterval(() => {
+    void safeRelayHeartbeat(config);
+  }, heartbeatInterval);
 
-    await sleep(config.pollIntervalMs);
+  try {
+    while (true) {
+      const startedAt = new Date().toISOString();
+      try {
+        const result = await pollRelayOnce(config, registry);
+        await writeStatusFile(config, {
+          status: "online",
+          lastPollStartedAt: startedAt,
+          lastPollCompletedAt: new Date().toISOString(),
+          lastPollResult: result,
+        });
+      } catch (error) {
+        await writeStatusFile(config, {
+          status: "degraded",
+          lastPollStartedAt: startedAt,
+          lastPollFailedAt: new Date().toISOString(),
+          error: error instanceof Error ? error.message : "Unknown relay loop error.",
+        });
+        console.error(error instanceof Error ? error.message : error);
+      }
+
+      await sleep(config.pollIntervalMs);
+    }
+  } finally {
+    clearInterval(heartbeatTimer);
   }
 }
